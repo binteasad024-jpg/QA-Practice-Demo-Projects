@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kettle & Co. – Practice Shop</title>
+<style>
+  :root{--ink:#14313A;--green:#3F7D58;--steam:#EEF3F1;--amber:#E0A33A;--line:#C9D6D1;--red:#B3382C;--white:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--steam);line-height:1.5}
+  h1,h2,h3,.brand{font-family:"Iowan Old Style",Georgia,serif;margin:0}
+  header{background:var(--ink);color:var(--white);display:flex;align-items:center;gap:20px;padding:14px 28px;flex-wrap:wrap}
+  .brand{font-size:24px;letter-spacing:.5px}
+  nav{display:flex;gap:6px;margin-left:auto;align-items:center;flex-wrap:wrap}
+  nav button{background:none;border:0;color:var(--white);font:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}
+  nav button:hover,nav button:focus-visible{background:rgba(255,255,255,.14);outline:none}
+  #who{font-size:14px;opacity:.85;margin-right:6px}
+  main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+  .view{display:none}.view.active{display:block}
+  .banner{background:var(--amber);color:var(--ink);padding:8px 28px;font-size:14px}
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+  input,select{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--white);color:var(--ink)}
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+  .toolbar input{flex:1;min-width:200px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .card .cat{font-size:13px;color:var(--green)}
+  .card .price{font-weight:700;font-size:18px}
+  .btn{background:var(--green);color:var(--white);border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:hover{background:#336848}.btn[disabled]{background:#9aa9a4;cursor:not-allowed}
+  .btn.alt{background:var(--white);color:var(--ink);border:1.5px solid var(--ink)}
+  .panel{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:24px;max-width:460px}
+  .wide{max-width:none}
+  label{display:block;font-weight:600;margin:14px 0 4px}
+  .panel input{width:100%}
+  .err{color:var(--red);font-size:14px;margin-top:4px;min-height:1em}
+  .ok{color:var(--green);font-size:14px;margin-top:4px}
+  table{width:100%;border-collapse:collapse;background:var(--white);border-radius:10px;overflow:hidden}
+  th,td{padding:12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--steam);font-size:14px}
+  td input{width:70px}
+  .qty{display:flex;gap:4px;align-items:center}
+  .qty button{width:32px;height:36px;border:1.5px solid var(--line);background:var(--white);border-radius:6px;cursor:pointer;font-size:16px}
+  .sum{margin-top:18px;display:grid;grid-template-columns:1fr 280px;gap:20px}
+  .totals div{display:flex;justify-content:space-between;padding:4px 0}
+  .totals .grand{font-weight:700;font-size:20px;border-top:2px solid var(--ink);margin-top:8px;padding-top:10px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .empty{padding:30px;text-align:center;color:#51696f}
+  .linkbtn{background:none;border:0;color:var(--red);cursor:pointer;font:inherit;text-decoration:underline}
+  @media(max-width:640px){.sum{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:no-preference){.view.active{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="banner">Practice site for QA training. Test login: <strong>qa_intern</strong> / <strong>Test@1234</strong>. No real payments are taken.</div>
+<header>
+  <div class="brand">Kettle & Co.</div>
+  <nav>
+    <span id="who"></span>
+    <button data-go="shop">Shop</button>
+    <button data-go="cart">Cart (<span id="cartCount">0</span>)</button>
+    <button id="authBtn" data-go="login">Log in</button>
+  </nav>
+</header>
+<main>
+
+<!-- LOGIN -->
+<section class="view" id="v-login">
+  <h2>Log in</h2>
+  <div class="panel" style="margin-top:16px">
+    <label for="user">Username</label>
+    <input id="user" autocomplete="off">
+    <div class="err" id="userErr"></div>
+    <label for="pass">Password</label>
+    <input id="pass" type="password" autocomplete="off">
+    <div class="err" id="passErr"></div>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn" id="loginBtn" style="margin-top:12px">Log in</button>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section class="view" id="v-shop">
+  <h2>Loose-leaf teas and teaware</h2>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+    <select id="cat" aria-label="Category"><option value="all">All categories</option><option>Tea</option><option>Accessories</option></select>
+    <select id="sort" aria-label="Sort"><option value="feat">Featured</option><option value="asc">Price: low to high</option><option value="desc">Price: high to low</option></select>
+  </div>
+  <div id="noRes" class="empty" hidden></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- CART -->
+<section class="view" id="v-cart">
+  <h2>Your cart</h2>
+  <div id="cartEmpty" class="empty">Your cart is empty. Add something from the shop.</div>
+  <div id="cartFull">
+    <table>
+      <thead><tr><th>Item</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr></thead>
+      <tbody id="cartBody"></tbody>
+    </table>
+    <div class="sum">
+      <div>
+        <label for="promo" style="margin-top:0">Promo code</label>
+        <div style="display:flex;gap:8px"><input id="promo" autocomplete="off"><button class="btn alt" id="promoBtn">Apply</button></div>
+        <div id="promoMsg" class="err" role="status"></div>
+      </div>
+      <div class="totals" id="totals"></div>
+    </div>
+    <div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn alt" data-go="shop">Keep shopping</button>
+      <button class="btn" id="toCheckout">Checkout</button>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKOUT -->
+<section class="view" id="v-checkout">
+  <h2>Checkout</h2>
+  <div class="panel" style="margin-top:16px">
+    <label for="cName">Full name</label><input id="cName"><div class="err" id="eName"></div>
+    <label for="cEmail">Email</label><input id="cEmail"><div class="err" id="eEmail"></div>
+    <label for="cCard">Card number</label><input id="cCard" placeholder="16 digits" inputmode="numeric"><div class="err" id="eCard"></div>
+    <div class="row2">
+      <div><label for="cExp">Expiry (MM/YY)</label><input id="cExp" placeholder="MM/YY"><div class="err" id="eExp"></div></div>
+      <div><label for="cZip">ZIP code</label><input id="cZip" inputmode="numeric"><div class="err" id="eZip"></div></div>
+    </div>
+    <p id="payTotal" style="font-weight:700;margin-top:16px"></p>
+    <button class="btn" id="payBtn">Place order</button>
+  </div>
+</section>
+
+<!-- CONFIRMATION -->
+<section class="view" id="v-done">
+  <h2>Thank you for your order</h2>
+  <div class="panel" style="margin-top:16px">
+    <p>Your order number is <strong id="orderNo"></strong>.</p>
+    <p id="orderMail"></p>
+    <button class="btn" data-go="shop">Back to shop</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+const PRODUCTS = [
+  {id:1,name:"Jasmine Pearls",cat:"Tea",price:14.5},
+  {id:2,name:"Earl Grey Reserve",cat:"Tea",price:9},
+  {id:3,name:"Ceremonial Matcha",cat:"Tea",price:24},
+  {id:4,name:"Chamomile Blossom",cat:"Tea",price:7.5},
+  {id:5,name:"Genmaicha",cat:"Tea",price:11},
+  {id:6,name:"Masala Chai",cat:"Tea",price:8.5},
+  {id:7,name:"Tea Sampler Box",cat:"Tea",price:25},
+  {id:8,name:"Cast Iron Teapot",cat:"Accessories",price:38},
+  {id:9,name:"Steel Infuser",cat:"Accessories",price:6}
+];
+const SHIPPING = 5.99, TAX = 0.08;
+const state = {user:null, cart:{}, promoCount:0, failed:0, locked:false, afterLogin:null};
+const $ = id => document.getElementById(id);
+const money = n => "$" + n.toFixed(2);
+
+function go(name){
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  $("v-" + name).classList.add("active");
+  if(name==="shop") renderShop();
+  if(name==="cart") renderCart();
+  if(name==="checkout") $("payTotal").textContent = "Order total: " + money(calc().total);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-go]");
+  if(!t) return;
+  if(t.id==="authBtn" && state.user){ logout(); return; }
+  go(t.dataset.go);
+});
+
+/* ---------- Login ---------- */
+function logout(){ state.user=null; refreshNav(); go("shop"); }
+function refreshNav(){
+  $("who").textContent = state.user ? "Signed in as " + state.user : "";
+  $("authBtn").textContent = state.user ? "Log out" : "Log in";
+  $("cartCount").textContent = Object.values(state.cart).reduce((a,b)=>a+b,0);
+}
+$("loginBtn").addEventListener("click", () => {
+  const u = $("user").value.trim(), p = $("pass").value;
+  ["userErr","passErr","loginErr"].forEach(i => $(i).textContent = "");
+  let bad = false;
+  if(!u){ $("userErr").textContent = "Enter your username."; bad = true; }
+  if(!p){ $("passErr").textContent = "Enter your password."; bad = true; }
+  else if(p.length < 8){ $("passErr").textContent = "Password must be at least 8 characters."; bad = true; }
+  if(bad) return;
+  if(state.locked){ $("loginErr").textContent = "Account locked. Try again in 15 minutes."; return; }
+  if(u === "qa_intern" && p === "Test@1234"){
+    state.user = u; state.failed = 0; $("pass").value = ""; refreshNav();
+    const next = state.afterLogin || "shop"; state.afterLogin = null; go(next);
+  } else {
+    state.failed++;
+    if(state.failed > 3){ state.locked = true; $("loginErr").textContent = "Account locked. Try again in 15 minutes."; }
+    else $("loginErr").textContent = "Username or password is incorrect.";
+  }
+});
+
+/* ---------- Shop ---------- */
+function renderShop(){
+  const q = $("search").value.trim(), cat = $("cat").value, sort = $("sort").value;
+  let list = PRODUCTS.filter(p => (cat==="all" || p.cat===cat) && (!q || p.name.includes(q)));
+  if(sort==="asc") list.sort((a,b) => String(a.price).localeCompare(String(b.price)));
+  if(sort==="desc") list.sort((a,b) => b.price - a.price);
+  $("grid").innerHTML = "";
+  list.forEach(p => {
+    const d = document.createElement("div"); d.className = "card";
+    d.innerHTML = `<div class="cat">${p.cat}</div><h3>${p.name}</h3><div class="price">${money(p.price)}</div>`;
+    const b = document.createElement("button"); b.className = "btn"; b.textContent = "Add to cart";
+    b.onclick = () => { state.cart[p.id] = Math.min(10, (state.cart[p.id]||0) + 1); refreshNav(); };
+    d.appendChild(b); $("grid").appendChild(d);
+  });
+  const nr = $("noRes");
+  if(!list.length){ nr.hidden = false; nr.textContent = `No products match "${q}".`; } else nr.hidden = true;
+}
+["search","cat","sort"].forEach(i => $(i).addEventListener("input", renderShop));
+
+/* ---------- Cart ---------- */
+function calc(){
+  let sub = 0;
+  for(const [id,qty] of Object.entries(state.cart)) sub += PRODUCTS.find(p => p.id==id).price * qty;
+  const discount = sub * 0.10 * state.promoCount;
+  const shipping = sub === 0 ? 0 : (sub > 50 ? 0 : SHIPPING);
+  const tax = (sub - discount) * TAX;
+  return {sub, discount, shipping, tax, total: sub - discount + shipping + tax};
+}
+function setQty(id, n){
+  if(n < 1) n = 1;
+  state.cart[id] = n;           // typed values are accepted as-is above 1
+  refreshNav(); renderCart();
+}
+function renderCart(){
+  const ids = Object.keys(state.cart);
+  $("cartEmpty").hidden = ids.length > 0;
+  $("cartFull").hidden = ids.length === 0;
+  const body = $("cartBody"); body.innerHTML = "";
+  ids.forEach(id => {
+    const p = PRODUCTS.find(x => x.id==id), q = state.cart[id];
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.name}</td><td>${money(p.price)}</td>
+      <td><div class="qty"><button aria-label="Decrease">−</button>
+      <input type="number" value="${q}" aria-label="Quantity for ${p.name}">
+      <button aria-label="Increase">+</button></div></td>
+      <td>${money(p.price*q)}</td><td><button class="linkbtn">Remove</button></td>`;
+    const [dec, inc] = tr.querySelectorAll(".qty button");
+    dec.onclick = () => setQty(id, Math.max(1, q-1));
+    inc.onclick = () => setQty(id, Math.min(10, q+1));
+    tr.querySelector("input").onchange = e => setQty(id, parseInt(e.target.value,10) || 1);
+    tr.querySelector(".linkbtn").onclick = () => { delete state.cart[id]; if(!Object.keys(state.cart).length) state.promoCount = 0; refreshNav(); renderCart(); };
+    body.appendChild(tr);
+  });
+  const c = calc();
+  $("totals").innerHTML = `<div><span>Subtotal</span><span>${money(c.sub)}</span></div>
+    <div><span>Discount</span><span>−${money(c.discount)}</span></div>
+    <div><span>Shipping</span><span>${c.shipping ? money(c.shipping) : "Free"}</span></div>
+    <div><span>Tax (8%)</span><span>${money(c.tax)}</span></div>
+    <div class="grand"><span>Total</span><span>${money(c.total)}</span></div>`;
+}
+$("promoBtn").addEventListener("click", () => {
+  const code = $("promo").value.trim().toUpperCase(), m = $("promoMsg");
+  if(code === "SAVE10"){ state.promoCount++; m.className = "ok"; m.textContent = "Promo applied: 10% off."; }
+  else { m.className = "err"; m.textContent = "Promo code not recognised."; }
+  renderCart();
+});
+$("toCheckout").addEventListener("click", () => {
+  if(!state.user){ state.afterLogin = "checkout"; go("login"); return; }
+  go("checkout");
+});
+
+/* ---------- Checkout ---------- */
+$("payBtn").addEventListener("click", () => {
+  ["eName","eEmail","eCard","eExp","eZip"].forEach(i => $(i).textContent = "");
+  const name = $("cName").value.trim(), email = $("cEmail").value.trim();
+  const card = $("cCard").value.replace(/\s/g,""), exp = $("cExp").value.trim(), zip = $("cZip").value.trim();
+  let bad = false;
+  if(!name){ $("eName").textContent = "Enter your full name."; bad = true; }
+  if(!/.+@.+/.test(email)){ $("eEmail").textContent = "Enter a valid email address."; bad = true; }
+  if(!/^\d{16}$/.test(card)){ $("eCard").textContent = "Card number must be 16 digits."; bad = true; }
+  const m = exp.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+  if(!m){ $("eExp").textContent = "Use the format MM/YY."; bad = true; }
+  else {
+    const now = new Date(), yy = now.getFullYear() % 100, mm = now.getMonth() + 1;
+    const y = +m[2], mo = +m[1];
+    if(y < yy || (y === yy && mo < mm)){ $("eExp").textContent = "This card has expired."; bad = true; }
+  }
+  if(!/^\d{5}$/.test(zip)){ $("eZip").textContent = "ZIP code must be 5 digits."; bad = true; }
+  if(bad) return;
+  $("orderNo").textContent = "KC-" + Math.floor(100000 + Math.random()*900000);
+  $("orderMail").textContent = "A confirmation will be sent to " + email + ".";
+  state.cart = {}; state.promoCount = 0; refreshNav(); go("done");
+});
+
+refreshNav(); go("shop");
+</script>
+</body>
+</html>
